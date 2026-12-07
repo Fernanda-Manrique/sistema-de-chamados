@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Sistema de Chamados</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet" />
+    <style>
+      :root{
+        color-scheme: light dark;
+        --bg:#f3f5f6;
+        --surface:#ffffff;
+        --surface-2:#eef2f2;
+        --ink:#17242c;
+        --ink-2:#51626c;
+        --ink-3:#7d8f98;
+        --line:#dce3e5;
+        --brand:#0c6b5f;
+        --brand-strong:#095449;
+        --brand-soft:#e2f1ee;
+        --crit:#c62828;
+        --crit-soft:#fdecec;
+        --high:#c2510a;
+        --high-soft:#fdf0e4;
+        --med:#9a6a00;
+        --med-soft:#fbf3d9;
+        --low:#2f5d8a;
+        --low-soft:#e8eff6;
+        --ok:#1d7a3a;
+        --ok-soft:#e6f3ea;
+        --warn:#b45309;
+        --warn-soft:#fdf0e0;
+        --shadow:0 10px 30px rgba(16,42,48,.12);
+        --radius:14px;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#0e1518;
+          --surface:#172126;
+          --surface-2:#1e2b31;
+          --ink:#e8eff1;
+          --ink-2:#a9bcc3;
+          --ink-3:#7e939c;
+          --line:#2a3a41;
+          --brand:#2dbfa9;
+          --brand-strong:#5fd8c6;
+          --brand-soft:#123b36;
+          --crit:#f28b82;
+          --crit-soft:#47211f;
+          --high:#f5a86b;
+          --high-soft:#46301d;
+          --med:#ecc94b;
+          --med-soft:#443d1c;
+          --low:#8db8dd;
+          --low-soft:#22374a;
+          --ok:#7bc98d;
+          --ok-soft:#1e3a28;
+          --warn:#f0b26b;
+          --warn-soft:#46301d;
+          --shadow:0 10px 30px rgba(0,0,0,.45);
+        }
+      }
+      *{box-sizing:border-box}
+      html{-webkit-text-size-adjust:100%}
+      body{
+        margin:0;
+        background:var(--bg);
+        color:var(--ink);
+        font-family:"IBM Plex Sans",-apple-system,"Segoe UI",Roboto,sans-serif;
+        font-size:16px;
+        line-height:1.5;
+      }
+      button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]),textarea{ min-height:2.5rem; }
+      button{font-family:inherit; cursor:pointer}
+      input,select,textarea{font-family:inherit; font-size:1rem; color:var(--ink)}
+      :focus-visible{outline:3px solid var(--brand); outline-offset:2px; border-radius:6px}
+
+      .wrap{max-width:1180px; margin:0 auto; padding:20px 16px 64px}
+
+      /* ---------- Intro / actions ---------- */
+      .intro{display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; justify-content:space-between; margin:6px 0 18px}
+      .intro h1{font-size:1.55rem; line-height:1.2; margin:0 0 4px; letter-spacing:-.01em}
+      .intro p{margin:0; color:var(--ink-2); max-width:56ch}
+      .btn{
+        display:inline-flex; align-items:center; gap:8px;
+        border:1px solid transparent; border-radius:10px;
+        padding:10px 18px; font-size:.95rem; font-weight:600;
+        background:var(--brand); color:#fff; text-decoration:none;
+      }
+      @media (prefers-color-scheme: dark){ .btn{color:#06231f} }
+      .btn:hover{background:var(--brand-strong)}
+      .btn.secondary{background:var(--surface); color:var(--ink); border-color:var(--line)}
+      .btn.secondary:hover{border-color:var(--brand); color:var(--brand)}
+      .btn.small{padding:7px 13px; font-size:.875rem; min-height:2.25rem}
+      .btn.danger-ghost{background:transparent; color:var(--crit); border-color:var(--line)}
+      .btn.danger-ghost:hover{border-color:var(--crit)}
+
+      /* ---------- KPI cards ---------- */
+      .kpis{display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-bottom:20px}
+      .kpi{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:16px 18px}
+      .kpi .num{font-size:1.9rem; font-weight:700; line-height:1.1; font-variant-numeric:tabular-nums}
+      .kpi .lbl{color:var(--ink-2); font-size:.875rem; margin-top:2px}
+      .kpi.alert .num{color:var(--crit)}
+      .kpi .sub{font-size:.8rem; color:var(--ink-3); margin-top:4px}
+
+      /* ---------- Toolbar ---------- */
+      .toolbar{
+        display:flex; flex-wrap:wrap; gap:10px; align-items:center;
+        background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+        padding:12px; margin-bottom:14px;
+      }
+      .search{flex:1 1 220px; display:flex; align-items:center; gap:8px; background:var(--surface-2); border:1px solid var(--line); border-radius:10px; padding:0 12px}
+      .search svg{flex:none; color:var(--ink-3)}
+      .search input{flex:1; border:0; background:transparent; padding:10px 0; min-height:2.5rem}
+      .search input:focus{outline:none}
+      .search:focus-within{outline:3px solid var(--brand); outline-offset:1px}
+      .toolbar select{
+        border:1px solid var(--line); background:var(--surface); border-radius:10px; padding:8px 10px; max-width:100%;
+      }
+      .chips{display:flex; flex-wrap:wrap; gap:8px; margin:0 0 14px}
+      .chip{
+        border:1px solid var(--line); background:var(--surface); color:var(--ink-2);
+        border-radius:999px; padding:8px 15px; font-size:.875rem; font-weight:500; min-height:2.375rem;
+      }
+      .chip[aria-pressed="true"]{background:var(--brand); border-color:var(--brand); color:#fff}
+      @media (prefers-color-scheme: dark){ .chip[aria-pressed="true"]{color:#06231f} }
+      .result-count{color:var(--ink-3); font-size:.875rem; margin:0 0 10px}
+
+      /* ---------- Ticket list ---------- */
+      .list{display:flex; flex-direction:column; gap:10px}
+      .ticket{
+        background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+        padding:16px 18px; display:grid; gap:12px;
+        grid-template-columns:1fr auto;
+        grid-template-areas:"main side" "sla sla";
+        text-align:left; width:100%;
+      }
+      button.ticket{font:inherit; color:inherit}
+      button.ticket:hover{border-color:var(--brand)}
+      .t-main{grid-area:main; min-width:0}
+      .t-top{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:5px}
+      .t-id{font-family:"IBM Plex Mono",monospace; font-size:.8rem; font-weight:600; color:var(--ink-3)}
+      .t-title{font-weight:600; font-size:1.02rem; margin:0}
+      .t-meta{color:var(--ink-2); font-size:.875rem; margin-top:3px}
+      .t-meta span+span::before{content:"·"; margin:0 6px; color:var(--ink-3)}
+      .t-side{grid-area:side; display:flex; flex-direction:column; align-items:flex-end; gap:6px}
+      .t-sla{grid-area:sla; border-top:1px solid var(--line); padding-top:11px}
+      .sla-line{display:flex; justify-content:space-between; gap:10px; font-size:.83rem; color:var(--ink-2); margin-bottom:6px}
+      .sla-line strong{font-variant-numeric:tabular-nums}
+      .bar{height:7px; border-radius:99px; background:var(--surface-2); overflow:hidden}
+      .bar i{display:block; height:100%; border-radius:99px; background:var(--ok)}
+      .bar i.risk{background:var(--warn)}
+      .bar i.over{background:var(--crit)}
+      .bar i.done{background:var(--ink-3)}
+
+      .badge{
+        display:inline-flex; align-items:center; gap:6px;
+        font-size:.78rem; font-weight:600; border-radius:999px; padding:3px 10px; white-space:nowrap;
+      }
+      .badge::before{content:""; width:7px; height:7px; border-radius:50%; background:currentColor}
+      .p-critica{background:var(--crit-soft); color:var(--crit)}
+      .p-alta{background:var(--high-soft); color:var(--high)}
+      .p-media{background:var(--med-soft); color:var(--med)}
+      .p-baixa{background:var(--low-soft); color:var(--low)}
+      .s-aberto{background:var(--low-soft); color:var(--low)}
+      .s-atendimento{background:var(--brand-soft); color:var(--brand)}
+      .s-aguardando{background:var(--warn-soft); color:var(--warn)}
+      .s-resolvido{background:var(--ok-soft); color:var(--ok)}
+      .s-fechado{background:var(--surface-2); color:var(--ink-2)}
+      .sla-tag{font-size:.78rem; font-weight:600}
+      .sla-tag.ok{color:var(--ok)} .sla-tag.risk{color:var(--warn)} .sla-tag.over{color:var(--crit)} .sla-tag.done{color:var(--ink-3)}
+
+      .empty{
+        background:var(--surface); border:1px dashed var(--line); border-radius:var(--radius);
+        padding:36px 20px; text-align:center; color:var(--ink-2);
+      }
+      .empty strong{display:block; color:var(--ink); font-size:1.05rem; margin-bottom:4px}
+
+      /* ---------- SLA reference ---------- */
+      .sla-ref{
+        margin-top:26px; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:18px;
+      }
+      .sla-ref h2{font-size:1.05rem; margin:0 0 4px}
+      .sla-ref p{margin:0 0 14px; color:var(--ink-2); font-size:.92rem}
+      .sla-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:10px}
+      .sla-cell{background:var(--surface-2); border-radius:10px; padding:12px 14px}
+      .sla-cell .h{font-family:"IBM Plex Mono",monospace; font-size:1.25rem; font-weight:600}
+      .sla-cell .d{font-size:.83rem; color:var(--ink-2); margin-top:2px}
+
+      /* ---------- Overlay panels (form + detail) ---------- */
+      .overlay{
+        position:fixed; inset:0; background:rgba(10,22,27,.52);
+        display:none; align-items:flex-end; justify-content:center; z-index:40;
+      }
+      .overlay.open{display:flex}
+      .sheet{
+        background:var(--surface); width:100%; max-height:92vh; overflow:auto;
+        border-radius:18px 18px 0 0; padding:22px 20px 28px; box-shadow:var(--shadow);
+      }
+      @media (min-width:760px){
+        .overlay{align-items:center; padding:24px}
+        .sheet{border-radius:18px; max-width:640px}
+        .sheet.wide{max-width:720px}
+      }
+      .sheet-head{display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:6px}
+      .sheet-head h2{margin:0; font-size:1.25rem; line-height:1.25}
+      .icon-btn{
+        flex:none; width:40px; height:40px; border-radius:10px; border:1px solid var(--line);
+        background:var(--surface); color:var(--ink-2); font-size:1.15rem; line-height:1;
+      }
+      .form-grid{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px}
+      .field{display:flex; flex-direction:column; gap:6px}
+      .field.full{grid-column:1/-1}
+      .field label{font-size:.875rem; font-weight:600}
+      .field label .req{color:var(--crit)}
+      .field input,.field select,.field textarea{
+        border:1px solid var(--line); background:var(--surface); border-radius:10px; padding:10px 12px; width:100%;
+      }
+      .field textarea{resize:vertical; min-height:96px}
+      .field .hint{font-size:.8rem; color:var(--ink-3)}
+      .field .err{font-size:.8rem; color:var(--crit); display:none}
+      .field.invalid input,.field.invalid textarea{border-color:var(--crit)}
+      .field.invalid .err{display:block}
+      .form-actions{display:flex; flex-wrap:wrap; gap:10px; margin-top:20px}
+      .form-actions .btn{flex:1 1 auto; justify-content:center}
+
+      /* detail */
+      .d-meta{display:grid; grid-template-columns:1fr 1fr; gap:10px 18px; margin:14px 0}
+      .d-meta div dt{font-size:.78rem; color:var(--ink-3); font-weight:600; text-transform:uppercase; letter-spacing:.04em}
+      .d-meta div dd{margin:2px 0 0; font-weight:500}
+      .d-desc{background:var(--surface-2); border-radius:10px; padding:14px 16px; white-space:pre-wrap; font-size:.95rem}
+      .d-section{margin-top:20px}
+      .d-section h3{font-size:.95rem; margin:0 0 10px}
+      .status-actions{display:flex; flex-wrap:wrap; gap:8px}
+      .status-actions .btn[aria-pressed="true"]{background:var(--brand); color:#fff; border-color:var(--brand)}
+      @media (prefers-color-scheme: dark){ .status-actions .btn[aria-pressed="true"]{color:#06231f} }
+      .timeline{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:0}
+      .timeline li{display:flex; gap:12px; padding:10px 0; border-bottom:1px solid var(--line)}
+      .timeline li:last-child{border-bottom:0}
+      .timeline .dot{flex:none; width:10px; height:10px; border-radius:50%; background:var(--brand); margin-top:6px}
+      .timeline .dot.grey{background:var(--ink-3)}
+      .timeline .when{font-size:.78rem; color:var(--ink-3)}
+      .timeline p{margin:2px 0 0; font-size:.92rem}
+      .comment-row{display:flex; gap:8px; margin-top:10px}
+      .comment-row input{flex:1; border:1px solid var(--line); background:var(--surface); border-radius:10px; padding:10px 12px; min-width:0}
+
+      .toast{
+        position:fixed; left:50%; bottom:22px; transform:translate(-50%,80px);
+        background:var(--ink); color:var(--bg); padding:12px 20px; border-radius:12px;
+        font-size:.92rem; font-weight:500; box-shadow:var(--shadow); z-index:60;
+        transition:transform .25s ease; max-width:min(92vw,480px); text-align:center;
+      }
+      .toast.show{transform:translate(-50%,0)}
+      @media (prefers-reduced-motion: reduce){ .toast{transition:none} }
+
+      @media (max-width:820px){
+        .kpis{grid-template-columns:1fr 1fr}
+        .sla-grid{grid-template-columns:1fr 1fr}
+        .form-grid{grid-template-columns:1fr}
+        .ticket{grid-template-columns:1fr; grid-template-areas:"main" "side" "sla"}
+        .t-side{flex-direction:row; align-items:center; justify-content:flex-start; flex-wrap:wrap}
+        .intro h1{font-size:1.35rem}
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <div class="intro">
+        <div>
+          <h1>Central de chamados</h1>
+          <p>Abra, acompanhe e feche chamados de suporte com prioridade, status e controle de prazo de SLA — do registro à resolução.</p>
+        </div>
+        <button class="btn" id="btnNew" type="button">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+          Novo chamado
+        </button>
+      </div>
+
+      <section class="kpis" aria-label="Resumo dos chamados">
+        <div class="kpi"><div class="num" id="kOpen">0</div><div class="lbl">Chamados abertos</div><div class="sub">aguardando atendimento ou retorno</div></div>
+        <div class="kpi"><div class="num" id="kProgress">0</div><div class="lbl">Em atendimento</div><div class="sub">sendo tratados agora</div></div>
+        <div class="kpi"><div class="num" id="kDone">0</div><div class="lbl">Resolvidos</div><div class="sub">resolvidos ou fechados</div></div>
+        <div class="kpi alert"><div class="num" id="kSla">0</div><div class="lbl">SLA vencido</div><div class="sub">precisam de atenção imediata</div></div>
+      </section>
+
+      <div class="toolbar" role="search">
+        <label class="search">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.8-3.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <input type="search" id="q" placeholder="Buscar por título, solicitante ou nº do chamado…" aria-label="Buscar chamados" />
+        </label>
+        <select id="fPriority" aria-label="Filtrar por prioridade">
+          <option value="">Todas as prioridades</option>
+          <option value="critica">Crítica</option>
+          <option value="alta">Alta</option>
+          <option value="media">Média</option>
+          <option value="baixa">Baixa</option>
+        </select>
+        <select id="fSla" aria-label="Filtrar por situação do SLA">
+          <option value="">SLA: todos</option>
+          <option value="over">Vencidos</option>
+          <option value="risk">Em risco</option>
+          <option value="ok">Dentro do prazo</option>
+        </select>
+      </div>
+
+      <div class="chips" id="statusChips" role="group" aria-label="Filtrar por status">
+        <button class="chip" type="button" data-status="" aria-pressed="true">Todos</button>
+        <button class="chip" type="button" data-status="aberto" aria-pressed="false">Abertos</button>
+        <button class="chip" type="button" data-status="atendimento" aria-pressed="false">Em atendimento</button>
+        <button class="chip" type="button" data-status="aguardando" aria-pressed="false">Aguardando usuário</button>
+        <button class="chip" type="button" data-status="resolvido" aria-pressed="false">Resolvidos</button>
+        <button class="chip" type="button" data-status="fechado" aria-pressed="false">Fechados</button>
+      </div>
+
+      <p class="result-count" id="resultCount" aria-live="polite"></p>
+      <div class="list" id="list"></div>
+
+      <section class="sla-ref" aria-labelledby="slaRefTitle">
+        <h2 id="slaRefTitle">Prazos de SLA por prioridade</h2>
+        <p>O prazo começa a contar na abertura do chamado. Quando o tempo restante cai abaixo de 25% do prazo, o chamado entra em risco; ao zerar, o SLA é marcado como vencido.</p>
+        <div class="sla-grid">
+          <div class="sla-cell"><span class="badge p-critica">Crítica</span><div class="h">4h</div><div class="d">Sistema parado ou sem alternativa de trabalho</div></div>
+          <div class="sla-cell"><span class="badge p-alta">Alta</span><div class="h">8h</div><div class="d">Impacto alto, com alternativa temporária</div></div>
+          <div class="sla-cell"><span class="badge p-media">Média</span><div class="h">24h</div><div class="d">Impacto parcial no trabalho do usuário</div></div>
+          <div class="sla-cell"><span class="badge p-baixa">Baixa</span><div class="h">72h</div><div class="d">Dúvidas, pedidos simples e ajustes menores</div></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Novo chamado -->
+    <div class="overlay" id="overlayForm" role="dialog" aria-modal="true" aria-labelledby="formTitle">
+      <div class="sheet">
+        <div class="sheet-head">
+          <h2 id="formTitle">Abrir novo chamado</h2>
+          <button class="icon-btn" type="button" data-close aria-label="Fechar formulário">✕</button>
+        </div>
+        <form id="ticketForm" novalidate>
+          <div class="form-grid">
+            <div class="field full" id="f-title">
+              <label for="inTitle">Título do chamado <span class="req" aria-hidden="true">*</span></label>
+              <input id="inTitle" type="text" maxlength="90" placeholder="Ex.: Computador não liga após queda de energia" />
+              <span class="err">Informe um título curto e claro para o chamado.</span>
+            </div>
+            <div class="field" id="f-requester">
+              <label for="inRequester">Solicitante <span class="req" aria-hidden="true">*</span></label>
+              <input id="inRequester" type="text" maxlength="60" placeholder="Nome de quem pediu suporte" />
+              <span class="err">Informe o nome do solicitante.</span>
+            </div>
+            <div class="field">
+              <label for="inDept">Departamento</label>
+              <select id="inDept">
+                <option>Administrativo</option>
+                <option>Comercial</option>
+                <option>Financeiro</option>
+                <option>Operações</option>
+                <option>Recursos Humanos</option>
+                <option>Tecnologia da Informação</option>
+                <option>Outro</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="inCategory">Categoria</label>
+              <select id="inCategory">
+                <option>Hardware</option>
+                <option>Software</option>
+                <option>Rede e Internet</option>
+                <option>Acesso e Senha</option>
+                <option>Impressora</option>
+                <option>E-mail</option>
+                <option>Sistema interno</option>
+                <option>Outro</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="inPriority">Prioridade</label>
+              <select id="inPriority">
+                <option value="baixa">Baixa — SLA de 72h</option>
+                <option value="media" selected>Média — SLA de 24h</option>
+                <option value="alta">Alta — SLA de 8h</option>
+                <option value="critica">Crítica — SLA de 4h</option>
+              </select>
+              <span class="hint">O prazo de SLA é definido automaticamente pela prioridade.</span>
+            </div>
+            <div class="field full" id="f-desc">
+              <label for="inDesc">Descrição do problema <span class="req" aria-hidden="true">*</span></label>
+              <textarea id="inDesc" maxlength="1200" placeholder="Descreva o que aconteceu, desde quando, qual equipamento ou sistema, e qualquer mensagem de erro que aparece."></textarea>
+              <span class="err">Descreva o problema com pelo menos algumas palavras.</span>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="btn secondary" type="button" data-close>Cancelar</button>
+            <button class="btn" type="submit">Salvar chamado</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Detalhe do chamado -->
+    <div class="overlay" id="overlayDetail" role="dialog" aria-modal="true" aria-labelledby="dTitle">
+      <div class="sheet wide">
+        <div class="sheet-head">
+          <h2 id="dTitle">Chamado</h2>
+          <button class="icon-btn" type="button" data-close aria-label="Fechar detalhes">✕</button>
+        </div>
+        <div id="detailBody"></div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      (function(){
+        "use strict";
+
+        var SLA_HOURS = { critica: 4, alta: 8, media: 24, baixa: 72 };
+        var PRIORITY_LABEL = { critica: "Crítica", alta: "Alta", media: "Média", baixa: "Baixa" };
+        var PRIORITY_ORDER = { critica: 0, alta: 1, media: 2, baixa: 3 };
+        var STATUS_LABEL = {
+          aberto: "Aberto",
+          atendimento: "Em atendimento",
+          aguardando: "Aguardando usuário",
+          resolvido: "Resolvido",
+          fechado: "Fechado"
+        };
+        var STATUS_FLOW = ["aberto", "atendimento", "aguardando", "resolvido", "fechado"];
+        var OPEN_STATUSES = { aberto: true, atendimento: true, aguardando: true };
+
+        var H = 3600000, now = Date.now();
+        var seq = 1042;
+
+        function mk(hoursAgo, title, requester, dept, category, priority, status, desc, events){
+          seq += 1;
+          var created = now - hoursAgo * H;
+          return {
+            id: "CH-" + seq,
+            title: title,
+            requester: requester,
+            dept: dept,
+            category: category,
+            priority: priority,
+            status: status,
+            desc: desc,
+            createdAt: created,
+            deadline: created + SLA_HOURS[priority] * H,
+            closedAt: (status === "resolvido" || status === "fechado") ? created + Math.min(hoursAgo, SLA_HOURS[priority] * 0.7) * H : null,
+            events: events || [{ when: created, text: "Chamado aberto por " + requester + " (" + dept + ").", system: true }]
+          };
+        }
+
+        var tickets = [
+          mk(26, "Notebook muito lento após atualização do Windows", "Juliana Freitas", "Comercial", "Software", "media", "aberto",
+            "Depois da atualização de ontem, o notebook demora mais de 10 minutos para iniciar e os programas travam com frequência durante o atendimento ao cliente."),
+          mk(3.2, "Sistema de faturamento fora do ar para toda a equipe", "Marina Costa", "Financeiro", "Sistema interno", "critica", "atendimento",
+            "Desde o início da manhã ninguém do Financeiro consegue emitir notas. O sistema mostra a mensagem “Erro 500 — serviço indisponível” logo após o login.",
+            [
+              { when: now - 3.2 * H, text: "Chamado aberto por Marina Costa (Financeiro).", system: true },
+              { when: now - 2.6 * H, text: "Atendimento iniciado. Verificação do servidor de aplicação em andamento.", system: false },
+              { when: now - 0.8 * H, text: "Identificado serviço parado após atualização. Reinício programado com a equipe de infraestrutura.", system: false }
+            ]),
+          mk(2, "Funcionário novo sem acesso ao e-mail corporativo", "Paula Ribeiro", "Recursos Humanos", "Acesso e Senha", "alta", "aguardando",
+            "Colaborador admitido ontem ainda não consegue entrar no e-mail corporativo. A conta foi criada, mas retorna “usuário ou senha inválidos”.",
+            [
+              { when: now - 2 * H, text: "Chamado aberto por Paula Ribeiro (Recursos Humanos).", system: true },
+              { when: now - 1.2 * H, text: "Senha redefinida e acesso testado. Aguardando o colaborador confirmar o primeiro login.", system: false }
+            ]),
+          mk(30, "Trocar mouse com botão esquerdo falhando", "Roberto Almeida", "Operações", "Hardware", "baixa", "resolvido",
+            "O mouse da estação 14 está com o botão esquerdo falhando — às vezes não clica, às vezes clica duas vezes. Solicito a troca por um novo.",
+            [
+              { when: now - 30 * H, text: "Chamado aberto por Roberto Almeida (Operações).", system: true },
+              { when: now - 28 * H, text: "Mouse substituído por um novo e testado na estação 14.", system: false },
+              { when: now - 27.5 * H, text: "Chamado marcado como resolvido.", system: true }
+            ]),
+          mk(50, "Wi-Fi caindo toda hora na sala de reuniões", "Equipe Comercial", "Comercial", "Rede e Internet", "media", "fechado",
+            "Durante as reuniões com clientes, a conexão Wi-Fi da sala 3 cai várias vezes e a apresentação congela.",
+            [
+              { when: now - 50 * H, text: "Chamado aberto por Equipe Comercial (Comercial).", system: true },
+              { when: now - 46 * H, text: "Ponto de acesso reiniciado e canal trocado para reduzir interferência. Testes de estabilidade aprovados.", system: false },
+              { when: now - 45 * H, text: "Chamado fechado após confirmação do solicitante.", system: true }
+            ])
+        ];
+
+        var filters = { q: "", status: "", priority: "", sla: "" };
+        var selectedId = null;
+        var pendingStatus = null;
+
+        var $ = function(id){ return document.getElementById(id); };
+        var listEl = $("list"), countEl = $("resultCount");
+
+        function esc(s){
+          return String(s).replace(/[&<>"']/g, function(c){
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+          });
+        }
+        function fmtDate(ts){
+          var d = new Date(ts);
+          return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " às " +
+                 d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+        }
+        function fmtDur(ms){
+          var abs = Math.abs(ms), m = Math.floor(abs / 60000), h = Math.floor(m / 60), d = Math.floor(h / 24);
+          if (d >= 1) return d + "d " + (h % 24) + "h";
+          if (h >= 1) return h + "h " + String(m % 60).padStart(2, "0") + "min";
+          return m + "min";
+        }
+        function slaState(t, at){
+          at = at || Date.now();
+          var total = t.deadline - t.createdAt;
+          if (!OPEN_STATUSES[t.status]) {
+            return { key: "done", pct: 100, label: (t.closedAt && t.closedAt <= t.deadline) ? "SLA cumprido" : "Encerrado fora do prazo" };
+          }
+          var remaining = t.deadline - at;
+          var pct = Math.min(100, Math.max(0, ((at - t.createdAt) / total) * 100));
+          if (remaining <= 0) return { key: "over", pct: 100, label: "Vencido há " + fmtDur(remaining) };
+          if (remaining / total <= 0.25) return { key: "risk", pct: pct, label: "Restam " + fmtDur(remaining) };
+          return { key: "ok", pct: pct, label: "Restam " + fmtDur(remaining) };
+        }
+
+        function renderStats(){
+          var open = 0, prog = 0, done = 0, over = 0, at = Date.now();
+          tickets.forEach(function(t){
+            if (OPEN_STATUSES[t.status]) {
+              open++;
+              if (t.status === "atendimento") prog++;
+              if (slaState(t, at).key === "over") over++;
+            } else done++;
+          });
+          $("kOpen").textContent = open;
+          $("kProgress").textContent = prog;
+          $("kDone").textContent = done;
+          $("kSla").textContent = over;
+        }
+
+        function matches(t){
+          if (filters.status && t.status !== filters.status) return false;
+          if (filters.priority && t.priority !== filters.priority) return false;
+          if (filters.sla) {
+            var k = slaState(t).key;
+            if (filters.sla === "over" && k !== "over") return false;
+            if (filters.sla === "risk" && k !== "risk") return false;
+            if (filters.sla === "ok" && k !== "ok") return false;
+          }
+          if (filters.q) {
+            var hay = (t.id + " " + t.title + " " + t.requester + " " + t.category + " " + t.dept).toLowerCase();
+            if (hay.indexOf(filters.q.toLowerCase()) === -1) return false;
+          }
+          return true;
+        }
+
+        function renderList(){
+          var at = Date.now();
+          var rows = tickets.filter(matches).slice().sort(function(a, b){
+            var ao = OPEN_STATUSES[a.status] ? 0 : 1, bo = OPEN_STATUSES[b.status] ? 0 : 1;
+            if (ao !== bo) return ao - bo;
+            var as = slaState(a, at), bs = slaState(b, at);
+            var ar = as.key === "over" ? 0 : as.key === "risk" ? 1 : 2;
+            var br = bs.key === "over" ? 0 : bs.key === "risk" ? 1 : 2;
+            if (ar !== br) return ar - br;
+            if (PRIORITY_ORDER[a.priority] !== PRIORITY_ORDER[b.priority]) return PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority];
+            return a.createdAt - b.createdAt;
+          });
+
+          countEl.textContent = rows.length === 0 ? "" :
+            rows.length + (rows.length === 1 ? " chamado encontrado" : " chamados encontrados") + " · " + tickets.length + " no total";
+
+          if (rows.length === 0) {
+            listEl.innerHTML = '<div class="empty"><strong>Nenhum chamado por aqui</strong>' +
+              (tickets.length === 0
+                ? "Abra o primeiro chamado com o botão “Novo chamado”."
+                : "Nenhum chamado combina com os filtros atuais. Ajuste a busca ou limpe os filtros.") +
+              "</div>";
+            return;
+          }
+
+          listEl.innerHTML = rows.map(function(t){
+            var s = slaState(t, at);
+            return '<button class="ticket" type="button" data-open="' + t.id + '" aria-label="Ver detalhes do chamado ' + t.id + '">' +
+              '<span class="t-main">' +
+                '<span class="t-top"><span class="t-id">' + t.id + '</span>' +
+                '<span class="badge p-' + t.priority + '">' + PRIORITY_LABEL[t.priority] + '</span></span>' +
+                '<span class="t-title">' + esc(t.title) + '</span>' +
+                '<span class="t-meta" style="display:block"><span>' + esc(t.requester) + '</span><span>' + esc(t.dept) + '</span><span>' + esc(t.category) + '</span><span>aberto em ' + fmtDate(t.createdAt) + '</span></span>' +
+              '</span>' +
+              '<span class="t-side"><span class="badge s-' + t.status + '">' + STATUS_LABEL[t.status] + '</span>' +
+              '<span class="sla-tag ' + s.key + '">SLA: ' + s.label + '</span></span>' +
+              '<span class="t-sla"><span class="sla-line"><span>Prazo: ' + fmtDate(t.deadline) + '</span><strong>' + Math.round(s.pct) + '% do prazo</strong></span>' +
+              '<span class="bar"><i class="' + (s.key === "done" ? "done" : s.key) + '" style="width:' + s.pct + '%"></i></span></span>' +
+            '</button>';
+          }).join("");
+        }
+
+        function renderAll(){ renderStats(); renderList(); }
+
+        /* ---------- Toast ---------- */
+        var toastTimer = null;
+        function toast(msg){
+          var el = $("toast");
+          el.textContent = msg;
+          el.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function(){ el.classList.remove("show"); }, 3200);
+        }
+
+        /* ---------- Overlays ---------- */
+        function openOverlay(id){ $(id).classList.add("open"); document.body.style.overflow = "hidden"; }
+        function closeOverlay(el){
+          el.classList.remove("open");
+          if (!document.querySelector(".overlay.open")) document.body.style.overflow = "";
+        }
+        document.querySelectorAll("[data-close]").forEach(function(b){
+          b.addEventListener("click", function(){ closeOverlay(b.closest(".overlay")); });
+        });
+        document.querySelectorAll(".overlay").forEach(function(ov){
+          ov.addEventListener("click", function(e){ if (e.target === ov) closeOverlay(ov); });
+        });
+        document.addEventListener("keydown", function(e){
+          if (e.key === "Escape") document.querySelectorAll(".overlay.open").forEach(closeOverlay);
+        });
+
+        /* ---------- Novo chamado ---------- */
+        $("btnNew").addEventListener("click", function(){
+          openOverlay("overlayForm");
+          setTimeout(function(){ $("inTitle").focus(); }, 60);
+        });
+
+        function setInvalid(fieldId, bad){ $(fieldId).classList.toggle("invalid", bad); return !bad; }
+
+        $("ticketForm").addEventListener("submit", function(e){
+          e.preventDefault();
+          var title = $("inTitle").value.trim();
+          var requester = $("inRequester").value.trim();
+          var desc = $("inDesc").value.trim();
+          var ok = true;
+          ok = setInvalid("f-title", title.length < 5) && ok;
+          ok = setInvalid("f-requester", requester.length < 2) && ok;
+          ok = setInvalid("f-desc", desc.length < 10) && ok;
+          if (!ok) return;
+
+          var priority = $("inPriority").value;
+          var created = Date.now();
+          seq += 1;
+          var t = {
+            id: "CH-" + seq,
+            title: title,
+            requester: requester,
+            dept: $("inDept").value,
+            category: $("inCategory").value,
+            priority: priority,
+            status: "aberto",
+            desc: desc,
+            createdAt: created,
+            deadline: created + SLA_HOURS[priority] * H,
+            closedAt: null,
+            events: [{ when: created, text: "Chamado aberto por " + requester + " (" + $("inDept").value + ").", system: true }]
+          };
+          tickets.unshift(t);
+          e.target.reset();
+          $("inPriority").value = "media";
+          closeOverlay($("overlayForm"));
+          renderAll();
+          toast("Chamado " + t.id + " aberto com sucesso. Prazo de SLA: " + SLA_HOURS[priority] + "h.");
+        });
+
+        /* ---------- Detalhe ---------- */
+        function findTicket(id){ return tickets.filter(function(t){ return t.id === id; })[0]; }
+
+        function openDetail(id){
+          selectedId = id;
+          var t = findTicket(id);
+          pendingStatus = t ? t.status : null;
+          renderDetail();
+          openOverlay("overlayDetail");
+        }
+
+        function renderDetail(){
+          var t = findTicket(selectedId);
+          if (!t) return;
+          var s = slaState(t);
+          $("dTitle").textContent = t.id + " — " + t.title;
+
+          var shownStatus = pendingStatus || t.status;
+          var statusBtns = STATUS_FLOW.map(function(st){
+            return '<button class="btn small secondary" type="button" data-setstatus="' + st + '" aria-pressed="' + (shownStatus === st) + '">' + STATUS_LABEL[st] + "</button>";
+          }).join("");
+
+          var events = t.events.slice().sort(function(a, b){ return b.when - a.when; }).map(function(ev){
+            return '<li><span class="dot' + (ev.system ? " grey" : "") + '"></span><div><span class="when">' + fmtDate(ev.when) + "</span><p>" + esc(ev.text) + "</p></div></li>";
+          }).join("");
+
+          $("detailBody").innerHTML =
+            '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">' +
+              '<span class="badge p-' + t.priority + '">' + PRIORITY_LABEL[t.priority] + '</span>' +
+              '<span class="badge s-' + t.status + '">' + STATUS_LABEL[t.status] + '</span>' +
+              '<span class="sla-tag ' + s.key + '">SLA: ' + s.label + '</span>' +
+            "</div>" +
+            '<dl class="d-meta">' +
+              "<div><dt>Solicitante</dt><dd>" + esc(t.requester) + "</dd></div>" +
+              "<div><dt>Departamento</dt><dd>" + esc(t.dept) + "</dd></div>" +
+              "<div><dt>Categoria</dt><dd>" + esc(t.category) + "</dd></div>" +
+              "<div><dt>Aberto em</dt><dd>" + fmtDate(t.createdAt) + "</dd></div>" +
+              "<div><dt>Prazo de SLA</dt><dd>" + fmtDate(t.deadline) + " (" + SLA_HOURS[t.priority] + "h)</dd></div>" +
+              (t.closedAt ? "<div><dt>Encerrado em</dt><dd>" + fmtDate(t.closedAt) + "</dd></div>" : "") +
+            "</dl>" +
+            '<div class="d-desc">' + esc(t.desc) + "</div>" +
+            '<div class="d-section"><h3>Atualizar status</h3><div class="status-actions">' + statusBtns + "</div>" +
+            '<div class="form-actions"><button class="btn secondary" type="button" id="btnCloseDetail">Fechar</button>' +
+            '<button class="btn" type="button" id="btnSaveDetail">Salvar alterações</button></div></div>' +
+            '<div class="d-section"><h3>Histórico e atualizações</h3>' +
+              '<div class="comment-row"><input type="text" id="commentInput" maxlength="300" placeholder="Escrever uma atualização do atendimento…" aria-label="Nova atualização" />' +
+              '<button class="btn small" type="button" id="btnComment">Adicionar</button></div>' +
+              '<ul class="timeline" style="margin-top:8px">' + events + "</ul>" +
+            "</div>";
+
+          $("detailBody").querySelectorAll("[data-setstatus]").forEach(function(b){
+            b.addEventListener("click", function(){
+              pendingStatus = b.getAttribute("data-setstatus");
+              $("detailBody").querySelectorAll("[data-setstatus]").forEach(function(x){
+                x.setAttribute("aria-pressed", x === b ? "true" : "false");
+              });
+            });
+          });
+
+          $("btnCloseDetail").addEventListener("click", function(){
+            pendingStatus = null;
+            closeOverlay($("overlayDetail"));
+          });
+
+          $("btnSaveDetail").addEventListener("click", function(){
+            var commentText = $("commentInput").value.trim();
+            var statusChanged = pendingStatus && pendingStatus !== t.status;
+            if (!statusChanged && !commentText) {
+              toast("Nenhuma alteração para salvar no chamado " + t.id + ".");
+              return;
+            }
+            if (statusChanged) {
+              var st = pendingStatus;
+              t.status = st;
+              var closing = (st === "resolvido" || st === "fechado");
+              if (closing && !t.closedAt) t.closedAt = Date.now();
+              if (!closing) t.closedAt = null;
+              t.events.push({
+                when: Date.now(),
+                text: closing && st === "fechado" ? "Chamado fechado." :
+                      closing ? "Chamado marcado como resolvido." :
+                      "Status alterado para “" + STATUS_LABEL[st] + "”.",
+                system: true
+              });
+            }
+            if (commentText) {
+              t.events.push({ when: Date.now(), text: commentText, system: false });
+            }
+            pendingStatus = t.status;
+            renderAll();
+            renderDetail();
+            toast("Alterações do chamado " + t.id + " salvas com sucesso.");
+          });
+
+          var input = $("commentInput");
+          function addComment(){
+            var text = input.value.trim();
+            if (!text) return;
+            t.events.push({ when: Date.now(), text: text, system: false });
+            renderDetail();
+            toast("Atualização adicionada ao chamado " + t.id + ".");
+          }
+          $("btnComment").addEventListener("click", addComment);
+          input.addEventListener("keydown", function(e){ if (e.key === "Enter") { e.preventDefault(); addComment(); } });
+        }
+
+        listEl.addEventListener("click", function(e){
+          var card = e.target.closest("[data-open]");
+          if (card) openDetail(card.getAttribute("data-open"));
+        });
+
+        /* ---------- Filtros ---------- */
+        $("q").addEventListener("input", function(e){ filters.q = e.target.value; renderList(); });
+        $("fPriority").addEventListener("change", function(e){ filters.priority = e.target.value; renderList(); });
+        $("fSla").addEventListener("change", function(e){ filters.sla = e.target.value; renderList(); });
+        $("statusChips").addEventListener("click", function(e){
+          var chip = e.target.closest("[data-status]");
+          if (!chip) return;
+          filters.status = chip.getAttribute("data-status");
+          $("statusChips").querySelectorAll(".chip").forEach(function(c){
+            c.setAttribute("aria-pressed", c === chip ? "true" : "false");
+          });
+          renderList();
+        });
+
+        /* ---------- Relógio do SLA ---------- */
+        setInterval(function(){
+          renderStats();
+          renderList();
+          if ($("overlayDetail").classList.contains("open") && selectedId) {
+            var active = document.activeElement;
+            if (!active || active.id !== "commentInput") renderDetail();
+          }
+        }, 60000);
+
+        renderAll();
+      })();
+    </script>
+  </body>
+</html>
